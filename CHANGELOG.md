@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.20261027.1002455
+## 1.20261027.1002828
 
 - iPhone photos (HEIC / HEIF) can be dropped or pasted like any image: converted, scaled down
   and stripped of location, camera and time (pillow-heif). Files are recognised by name too,
@@ -19,6 +19,8 @@
   `{{< figure src="a_b.jpg" >}}` was saved as `a\_b.jpg`.
 - Several files dropped at once go in in the order they were dropped, and the status line keeps
   saying what was removed from them.
+- Tests for the editor's shortcode and YouTube link helpers (run in Node), and CI installs ffmpeg
+  so the video tests run there too.
 
 ## 1.20261018.1225050
 
