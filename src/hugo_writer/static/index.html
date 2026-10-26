@@ -46,8 +46,9 @@ aside { display: flex; flex-direction: column; min-height: 0; border-right: 1px 
 .git { display: grid; gap: 1px; color: var(--muted); font-size: 12px; }
 .git span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git .dirty { color: var(--draft); }
-.link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left; font-size: 12px; }
-.link:hover { background: none; text-decoration: underline; }
+/* Not TOAST UI's link button: its class is "link" too, and background: none hid its icon. */
+.link:not(.toastui-editor-toolbar-icons) { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left; font-size: 12px; }
+.link:not(.toastui-editor-toolbar-icons):hover { background: none; text-decoration: underline; }
 a.link { text-decoration: none; }
 .side-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .side-links:not(:has(> :not([hidden]))) { display: none; }
@@ -85,7 +86,7 @@ main.library-mode #library { display: flex; }
 #library-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; background: var(--panel); }
 #library-list > li { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; align-items: start; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 #library-list > li.unused { background: var(--draft-bg); }
-#library-list img { width: 96px; height: 72px; object-fit: cover; border-radius: 4px; background: var(--code); }
+#library-list :is(img, video) { width: 96px; height: 72px; object-fit: cover; border-radius: 4px; background: var(--code); }
 #library-list .name { font-weight: 600; word-break: break-all; }
 #library-list .meta { color: var(--muted); font-size: 12px; margin: 2px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 #library-list .refs { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
@@ -153,6 +154,14 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #wysiwyg .toastui-editor-contents img[src*="#"][src$="w128"] { width: 128px; }
 #wysiwyg .toastui-editor-contents img { cursor: grab; max-width: 100%; height: auto; }
 #wysiwyg .toastui-editor-contents img.ProseMirror-selectednode { outline: 2px solid var(--accent); }
+/* Videos: the toolbar button, and what {{< youtube >}} / {{< video >}} show under their line. */
+/* TOAST UI wraps a custom button in an element with the margins already; no second set. */
+.toastui-editor-toolbar-icons.hw-video { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='1.6' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M10 9.5v5l4.5-2.5z' fill='%23555'/%3E%3C/svg%3E") center / 22px no-repeat; margin: 0; vertical-align: top; }
+.toastui-editor-dark .toastui-editor-toolbar-icons.hw-video { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M10 9.5v5l4.5-2.5z' fill='%23bbb'/%3E%3C/svg%3E"); }
+#wysiwyg .toastui-editor-contents p.hw-shortcode { font: 12px/1.6 var(--mono); color: var(--muted); }
+#wysiwyg .hw-embed { display: block; width: min(480px, 100%); margin: 0 0 12px; }
+#wysiwyg .hw-embed :is(iframe, video) { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 6px; background: #000; }
+#video-dialog .or { margin: 14px 0 10px; color: var(--muted); font-size: 12px; }
 #images-panel { position: fixed; z-index: 30; top: 49px; right: 0; bottom: 0; width: min(340px, 90vw); display: flex; flex-direction: column;
   background: var(--panel); border-left: 1px solid var(--border); box-shadow: -4px 0 12px rgb(0 0 0 / .08); }
 #images-panel header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
@@ -161,7 +170,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #images-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 #images-list li { display: grid; grid-template-columns: 72px 1fr; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 #images-list li.unused { background: var(--draft-bg); }
-#images-list img { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; background: var(--code); }
+#images-list :is(img, video) { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; background: var(--code); }
 #images-list .name { font-size: 12px; word-break: break-all; }
 #images-list .meta { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); margin: 2px 0 6px; }
 #images-list .actions { display: flex; gap: 6px; }
@@ -269,7 +278,7 @@ dialog p { margin: 0 0 16px; line-height: 1.5; }
           <img id="info-thumb" alt="" hidden>
           <select id="info-featured"></select>
           <button id="info-upload" data-i18n="infoUpload"></button>
-          <input type="file" id="info-file" accept="image/*" hidden>
+          <input type="file" id="info-file" accept="image/*,.heic,.heif" hidden>
         </div>
         <span data-i18n="infoTags"></span>
         <div class="tags" id="info-tags">
@@ -436,6 +445,19 @@ uv run scripts/ga4_pageviews.py --csv report.csv</pre>
   </form>
 </dialog>
 
+<dialog id="video-dialog">
+  <form method="dialog" id="video-form">
+    <h2 data-i18n="videoTitle"></h2>
+    <label><span data-i18n="videoYoutube"></span> <input type="text" id="video-url" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…"></label>
+    <div class="err" id="video-err"></div>
+    <div class="actions"><button value="cancel" formnovalidate data-i18n="cancel"></button><button class="primary" value="ok" data-i18n="videoInsert"></button></div>
+    <div class="or" data-i18n="videoOr"></div>
+    <button type="button" id="video-pick" data-i18n="videoPick"></button>
+    <input type="file" id="video-file" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden>
+    <p class="hint" id="video-hint"></p>
+  </form>
+</dialog>
+
 <dialog id="new-dialog">
   <form method="dialog" id="new-form">
     <h2 data-i18n="newPost"></h2>
@@ -488,7 +510,7 @@ const I18N = {
     showFull: 'Full size', show512: 'Large 512', show256: 'Medium 256', show128: 'Small 128',
     imageSize: 'Images:', sizeOriginal: 'Original (max {max})', sizeLarge: 'Large 512', sizeMedium: 'Medium 256', sizeSmall: 'Small 128',
     open: 'Open ↗', noPreview: 'No preview', frontMatter: 'Front matter',
-    empty: 'Pick a post on the left, or create a new one.<br>Switch between WYSIWYG, the source file and the Hugo preview at the top right.<br>Drop or paste images; they are resized and saved next to the post.',
+    empty: 'Pick a post on the left, or create a new one.<br>Switch between WYSIWYG, the source file and the Hugo preview at the top right.<br>Drop or paste images and videos; they are resized and saved next to the post.',
     title: 'Title', slug: 'Slug', slugHint: 'Part of the URL: a-z, 0-9 and "-". Filled in from an English title.',
     cancel: 'Cancel', createDraft: 'Create draft', badgeDraft: 'draft', badgeReadOnly: 'read-only',
     readOnly: '{path} is not Markdown, so it is shown read-only.',
@@ -530,6 +552,11 @@ const I18N = {
     markedDraft: 'Marked as draft', markedPublished: 'Marked as published',
     uploading: 'Uploading {name}…', imageSaved: 'Saved {file} ({kb} KB)', removedMeta: 'removed: {what}',
     meta_gps: 'location (GPS)', meta_camera: 'camera', meta_time: 'time taken', meta_author: 'author', meta_xmp: 'XMP data', meta_exif: 'EXIF', imageFailed: 'Image failed: {error}',
+    videoTool: 'Video (YouTube or a file)', videoTitle: 'Add a video', videoYoutube: 'YouTube link', videoInsert: 'Insert',
+    videoOr: 'or a video file of your own', videoPick: 'Choose a video file…', videoBadUrl: 'Not a YouTube link',
+    videoHint: 'Up to 100 MB. It is scaled down to {size} px, saved as MP4 (under 25 MB) next to the post, with the location, camera and time removed. Needs ffmpeg. You can also drop or paste a video into the editor.',
+    converting: 'Converting {name}… (a long video takes a while)', videoSaved: 'Saved {file} ({mb} MB)', videoFailed: 'Video failed: {error}',
+    tooLarge: '{name} is larger than {mb} MB', shortcodeAdded: 'added {file} for {{< video >}}', notInserted: 'Saved {file}, not inserted: another post is open now',
   },
   'zh-TW': {
     newPost: '新增文章', search: '搜尋標題', filterAll: '全部文章', filterDrafts: '草稿',
@@ -566,7 +593,7 @@ const I18N = {
     showFull: '原始', show512: '大 512', show256: '中 256', show128: '小 128',
     imageSize: '圖片：', sizeOriginal: '原始（最寬 {max}）', sizeLarge: '大 512', sizeMedium: '中 256', sizeSmall: '小 128',
     open: '開新分頁 ↗', noPreview: '沒有預覽', frontMatter: '文章設定（front matter）',
-    empty: '從左側挑一篇文章，或新增一篇。<br>右上角可切換：所見即所得、原始檔、Hugo 預覽。<br>拖拉或貼上圖片，會自動縮小並存在文章旁邊。',
+    empty: '從左側挑一篇文章，或新增一篇。<br>右上角可切換：所見即所得、原始檔、Hugo 預覽。<br>拖拉或貼上圖片與影片，會自動縮小並存在文章旁邊。',
     title: '標題', slug: '網址代稱', slugHint: '會成為網址的一部分：a-z、0-9 和「-」。英文標題會自動帶入。',
     cancel: '取消', createDraft: '建立草稿', badgeDraft: '草稿', badgeReadOnly: '唯讀',
     readOnly: '{path} 不是 Markdown，僅供檢視。',
@@ -608,6 +635,11 @@ const I18N = {
     markedDraft: '已設為草稿', markedPublished: '已設為發布',
     uploading: '上傳 {name} 中…', imageSaved: '已儲存 {file}（{kb} KB）', removedMeta: '已移除：{what}',
     meta_gps: '拍攝地點（GPS）', meta_camera: '相機', meta_time: '拍攝時間', meta_author: '作者', meta_xmp: 'XMP 資訊', meta_exif: 'EXIF', imageFailed: '圖片失敗：{error}',
+    videoTool: '影片（YouTube 或檔案）', videoTitle: '加入影片', videoYoutube: 'YouTube 連結', videoInsert: '插入',
+    videoOr: '或是自己的影片檔', videoPick: '選擇影片檔…', videoBadUrl: '不是 YouTube 連結',
+    videoHint: '最大 100 MB。會縮小到 {size} px，轉成 MP4（25 MB 以下）存在文章旁，並移除拍攝地點、相機與時間。需要 ffmpeg。也可以直接把影片拖曳或貼上到編輯器。',
+    converting: '轉檔 {name} 中…（長影片需要一些時間）', videoSaved: '已儲存 {file}（{mb} MB）', videoFailed: '影片失敗：{error}',
+    tooLarge: '{name} 超過 {mb} MB', shortcodeAdded: '已新增 {file}（供 {{< video >}} 使用）', notInserted: '已儲存 {file}，但沒有插入：已切換到別篇文章',
   },
 };
 
@@ -767,9 +799,72 @@ function linkAttrsPlugin() {
   };
 }
 
+// -- shortcodes: {{< youtube ID >}}, {{< video src="…" >}} ------------------------
+// TOAST UI escapes Markdown characters in text when saving (a_b → a\_b), shortcodes too, where
+// Hugo would keep the backslash: {{< youtube a\_b >}} is another video. Take them out again
+// inside {{< … >}} and {{% … %}}, but not in code, where TOAST UI escapes nothing.
+function unescapeShortcodes(md) {
+  return md.replace(/^(```|~~~)[\s\S]*?^\1|`[^`\n]*`|\{\{([<%])[^\n]*?[>%]\}\}/gm,
+    (m, fence, delim) => delim ? m.replace(/\\([!-\/:-@[-`{-~])/g, '$1') : m);
+}
+
+const SHORTCODE_LINE = /^\{\{<\s*(youtube|video)\s+(.*?)\s*>\}\}$/;
+// The first positional argument, or the named one: {{< youtube abc >}}, {{< video src="a.mp4" >}}.
+function shortcodeArg(args, name) {
+  const named = args.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|(\\S+))`));
+  if (named) return named[1] ?? named[2];
+  const first = args.match(/^(?:"([^"]*)"|([^\s=]+)(?=\s|$))/);
+  return first ? first[1] ?? first[2] : '';
+}
+const videoShortcode = url => `{{< video src="${url}" >}}`;
+
+// The WYSIWYG view shows a shortcode as its line of text; under a youtube or video one it also
+// shows the video, playable (a decoration: it is not part of the document and never saved).
+function embedsPlugin({ pmState: { Plugin }, pmView: { Decoration, DecorationSet } }) {
+  function embed(kind, arg) {
+    const box = document.createElement('div');
+    box.className = 'hw-embed';
+    box.contentEditable = 'false';
+    const player = document.createElement(kind === 'youtube' ? 'iframe' : 'video');
+    if (kind === 'youtube') {
+      player.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(arg);
+      player.allow = 'encrypted-media; picture-in-picture; fullscreen';
+      player.allowFullscreen = true;
+    } else {
+      player.src = arg;                 // against <base>: the post's folder, as on the site
+      player.controls = true;
+      player.preload = 'metadata';
+    }
+    box.append(player);
+    return box;
+  }
+  const plugin = new Plugin({
+    props: {
+      decorations(pmState) {
+        const found = [], seen = {};
+        pmState.doc.descendants((node, pos) => {
+          if (node.type.name !== 'paragraph') return node.isBlock;
+          const m = node.textContent.trim().match(SHORTCODE_LINE);
+          const arg = m && shortcodeArg(m[2], m[1] === 'youtube' ? 'id' : 'src');
+          if (!arg) return false;
+          // Keyed by what it plays, so typing elsewhere doesn't reload the player.
+          const key = `${m[1]}:${arg}`;
+          seen[key] = (seen[key] || 0) + 1;
+          found.push(Decoration.node(pos, pos + node.nodeSize, { class: 'hw-shortcode' }));
+          found.push(Decoration.widget(pos + node.nodeSize, () => embed(m[1], arg),
+            { key: `${key}#${seen[key]}`, side: -1, ignoreSelection: true, stopEvent: () => true }));
+          return false;
+        });
+        return DecorationSet.create(pmState.doc, found);
+      },
+    },
+  });
+  return { wysiwygPlugins: [() => plugin] };
+}
+
 const editor = new toastui.Editor({
   el: $('wysiwyg'),
-  plugins: [linkAttrsPlugin],
+  plugins: [linkAttrsPlugin, embedsPlugin],
   height: '100%',
   initialEditType: 'wysiwyg',
   hideModeSwitch: true,            // the Source view is the Markdown view
@@ -777,25 +872,19 @@ const editor = new toastui.Editor({
   theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   language: LANG === 'zh-TW' ? 'zh-TW' : 'en-US',
   hooks: {
-    addImageBlobHook: (blob, done) => {
-      // Where it goes: where a file was dropped, or the cursor (paste, the image button).
-      const pos = state.dropPos ?? pm.state.selection.from;
-      state.dropPos = null;
-      // Insert only once the preview serves the new file: inserted any earlier, the browser
-      // gets a 404 while hugo is still picking the file up and keeps showing a broken image.
-      uploadImage(blob).then(async r => {
-        if (!r) return;
-        await imageReady(r.url);
-        const image = pm.state.schema.nodes.image.create({ imageUrl: r.url, altText: imageAlt() });
-        const tr = pm.state.tr;
-        placeImage(tr, Math.min(pos, tr.doc.content.size), image);
-        pm.dispatch(tr.scrollIntoView());
-      });
-      return false;
-    },
+    // The image button's file; files dropped or pasted are taken before TOAST UI sees them (below).
+    addImageBlobHook: blob => { addMedia([blob], pm.state.selection.from); return false; },
   },
 });
 editor.on('change', () => { if (!state.loading) changed(); });
+
+// The video button, after the link button: a YouTube link or a video file (openVideoDialog).
+const videoButton = document.createElement('button');
+videoButton.type = 'button';
+videoButton.className = 'toastui-editor-toolbar-icons hw-video';
+videoButton.setAttribute('aria-label', t('videoTool'));
+videoButton.onclick = () => openVideoDialog();
+editor.insertToolbarItem({ groupIndex: 3, itemIndex: 3 }, { name: 'video', tooltip: t('videoTool'), el: videoButton });
 
 // -- images inside the WYSIWYG view: drag to move, align ---------------------
 // TOAST UI 3.2.2 defines images as neither selectable nor draggable; ProseMirror reads these
@@ -863,24 +952,49 @@ function setImageLook(change) {
 // "a", "", "![](x)", "", "b". Placing or moving an image adds or removes those separators with it.
 const isBlank = node => node && node.type.name === 'paragraph' && node.content.size === 0;
 
-// Put an image node at pos: on a blank line or at the start / end of a paragraph it becomes a
-// paragraph of its own (with blank lines around); inside text it goes into the text.
-function placeImage(tr, pos, image) {
-  const { paragraph } = pm.state.schema.nodes;
+// Put a paragraph of its own at pos: on a blank line, or before / after the paragraph pos is in
+// (before at its start, else after), with a blank line between. Returns the end of its text,
+// where the next one goes after it.
+function placeBlock(tr, pos, node) {
+  const blank = pm.state.schema.nodes.paragraph.create();
   const $pos = tr.doc.resolve(pos), block = $pos.parent;
-  const own = () => paragraph.create(null, image);
-  if (!block.isTextblock || $pos.depth === 0) tr.insert(pos, own());
-  else if (isBlank(block)) tr.insert($pos.after(), [own(), paragraph.create()]);
-  else if ($pos.parentOffset === 0) tr.insert($pos.before(), [own(), paragraph.create()]);
-  else if ($pos.parentOffset === block.content.size) tr.insert($pos.after(), [paragraph.create(), own()]);
-  else tr.insert(pos, image);
+  let at;
+  if (!block.isTextblock || $pos.depth === 0) tr.insert(at = pos, node);
+  else if (isBlank(block)) tr.insert(at = $pos.after(), [node, blank]);
+  else if ($pos.parentOffset === 0) tr.insert(at = $pos.before(), [node, blank]);
+  else { tr.insert($pos.after(), [blank, node]); at = $pos.after() + blank.nodeSize; }
+  return at + node.nodeSize - 1;
 }
 
-// Files dropped from outside are uploaded by TOAST UI's hook; remember where they were dropped.
+// Put an image node at pos: on a blank line or at the start / end of a paragraph it becomes a
+// paragraph of its own (with blank lines around); inside text it goes into the text. Returns the position after it.
+function placeImage(tr, pos, image) {
+  const $pos = tr.doc.resolve(pos), block = $pos.parent;
+  if (!block.isTextblock || $pos.depth === 0 || isBlank(block) || $pos.parentOffset === 0 || $pos.parentOffset === block.content.size) {
+    return placeBlock(tr, pos, pm.state.schema.nodes.paragraph.create(null, image));
+  }
+  tr.insert(pos, image);
+  return pos + image.nodeSize;
+}
+
+// Files dropped or pasted from outside, images and videos: uploaded and put in where they were
+// dropped, or at the cursor. Taken here before TOAST UI, which knows images only by their MIME type
+// (Chrome gives HEIC photos none) and no videos.
 $('wysiwyg').addEventListener('drop', e => {
   if (pm.dragging || !e.dataTransfer?.files?.length) return;
+  const files = mediaFiles(e.dataTransfer.files);
+  if (!files.length) return;
+  e.preventDefault();
+  e.stopPropagation();
   const at = pm.posAtCoords({ left: e.clientX, top: e.clientY });
-  state.dropPos = at ? at.pos : null;
+  addMedia(files, at ? at.pos : pm.state.selection.from);
+}, true);
+$('wysiwyg').addEventListener('paste', e => {
+  const files = mediaFiles([...(e.clipboardData?.items || [])].filter(i => i.kind === 'file').map(i => i.getAsFile()));
+  if (!files.length) return;
+  e.preventDefault();
+  e.stopPropagation();
+  addMedia(files, pm.state.selection.from);
 }, true);
 
 // TOAST UI's own drop handler claims every drop (to upload dragged-in image files), so ProseMirror
@@ -1057,7 +1171,7 @@ function restoreLinkAttrs(markdown) {
 
 // The post as it currently stands in whichever editing view is active.
 function currentText() {
-  return state.view === 'source' ? $('source').value : join($('front-text').value, editor.getMarkdown());
+  return state.view === 'source' ? $('source').value : join($('front-text').value, unescapeShortcodes(editor.getMarkdown()));
 }
 
 // -- views --------------------------------------------------------------------
@@ -1357,31 +1471,63 @@ async function imageReady(url) {
 async function uploadImage(file) {
   if (!state.current?.editable) return null;
   const name = file.name && file.name !== 'image.png' ? file.name : `pasted-${Date.now()}.png`;
+  if (file.size > MAX_UPLOAD) { status(t('tooLarge', { name, mb: MAX_UPLOAD / 2 ** 20 }), true); return null; }
   try {
     status(t('uploading', { name }));
     const width = $('imgsize').value;
     const res = await api('POST', `/api/image?post=${encodeURIComponent(state.current.path)}&name=${encodeURIComponent(name)}&width=${width}`, file, true);
     // The first image of a post without a featured image becomes it (setting featured_default).
     if (state.info?.settings.featured_default === 'first' && !state.current.featured) await setFront('featured', res.url);
-    // Say what the photo gave away and is now gone, e.g. "removed: location (GPS), camera".
-    const removed = (res.removed || []).map(k => t('meta_' + k)).join(LANG === 'zh-TW' ? '、' : ', ');
-    status(t('imageSaved', { file: res.file, kb: Math.round(res.bytes / 1024) }) + (removed ? ' · ' + t('removedMeta', { what: removed }) : ''));
+    status(res.message = t('imageSaved', { file: res.file, kb: Math.round(res.bytes / 1024) }) + removedText(res));
     loadImages();
     return res;
   } catch (e) { status(t('imageFailed', { error: e.message }), true); return null; }
 }
 
-// The source view is a plain textarea: insert ![](…) at the cursor for dropped or pasted images.
-async function sourceImages(files) {
-  const ta = $('source');
+// What the photo or video gave away and is now gone, e.g. " · removed: location (GPS), camera".
+function removedText(res) {
+  const removed = (res.removed || []).map(k => t('meta_' + k)).join(LANG === 'zh-TW' ? '、' : ', ');
+  return removed ? ' · ' + t('removedMeta', { what: removed }) : '';
+}
+
+// A video is re-encoded on the server (ffmpeg): smaller, MP4, without its metadata.
+async function uploadVideo(file) {
+  if (!state.current?.editable) return null;
+  const name = file.name || `video-${Date.now()}.mp4`;
+  if (file.size > MAX_UPLOAD) { status(t('tooLarge', { name, mb: MAX_UPLOAD / 2 ** 20 }), true); return null; }
+  try {
+    status(t('converting', { name }));
+    const res = await api('POST', `/api/video?post=${encodeURIComponent(state.current.path)}&name=${encodeURIComponent(name)}`, file, true);
+    status(res.message = t('videoSaved', { file: res.file, mb: (res.bytes / 2 ** 20).toFixed(1) }) + removedText(res)
+      + (res.shortcode ? ' · ' + t('shortcodeAdded', { file: res.shortcode }) : ''));
+    loadImages();
+    return res;
+  } catch (e) { status(t('videoFailed', { error: e.message }), true); return null; }
+}
+
+// Upload images and videos one by one and put each in after the one before, starting at pos
+// (the WYSIWYG view) or at the cursor (the source view).
+async function addMedia(files, pos) {
+  const post = state.current;
   for (const file of files) {
-    const res = await uploadImage(file);
+    const video = isVideo(file);
+    const res = await (video ? uploadVideo(file) : uploadImage(file));
     if (!res) continue;
-    ta.setRangeText(`![${imageAlt()}](${res.url})\n`, ta.selectionStart, ta.selectionEnd, 'end');
-    changed();
+    // Insert only once the preview serves the new file: inserted any earlier, the browser
+    // gets a 404 while hugo is still picking the file up and keeps showing a broken image.
+    if (!video) await imageReady(res.url);
+    if (state.current !== post) { status(t('notInserted', { file: res.file }), true); continue; }
+    pos = video ? insertLine(videoShortcode(res.url), pos) : insertImage(res.url, pos);
+    status(res.message);              // the edit cleared it: say what was saved and removed
   }
 }
-const imageFiles = list => [...list].filter(f => f && f.type.startsWith('image/'));
+
+// HEIC / HEIF photos (iPhone) are converted on the server; some browsers give them no MIME type.
+const VIDEO_NAME = /\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i, IMAGE_NAME = /\.(heic|heif|avif|webp|png|jpe?g|gif|svg)$/i;
+const isVideo = f => f.type.startsWith('video/') || VIDEO_NAME.test(f.name || '');
+const isImage = f => f.type.startsWith('image/') || IMAGE_NAME.test(f.name || '');
+const mediaFiles = list => [...list].filter(f => f && (isVideo(f) || isImage(f)));
+const MAX_UPLOAD = 100 * 2 ** 20;
 
 // -- the post's images: which are used, delete the rest ----------------------
 
@@ -1402,6 +1548,15 @@ function postSlug(path) {
 }
 function namedAfterPost(name, slug) {
   return new RegExp(`^${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-\\d{2,}\\.`).test(name);
+}
+
+// An <img>, or for a video its first frame (a <video> that loads only that much).
+function thumbnail(url, name = url || '') {
+  const video = VIDEO_NAME.test(name);
+  const el = document.createElement(video ? 'video' : 'img');
+  if (video) { el.preload = 'metadata'; el.muted = true; } else { el.alt = ''; el.loading = 'lazy'; }
+  if (url) el.src = url;
+  return el;
 }
 
 async function loadImages() {
@@ -1433,14 +1588,15 @@ function renderImages() {
   $('images-list').replaceChildren(...images.map(i => {
     const li = document.createElement('li');
     li.className = i.used ? '' : 'unused';
-    const thumb = document.createElement('img'); thumb.src = i.url; thumb.alt = ''; thumb.loading = 'lazy';
+    const thumb = thumbnail(i.url);
     const info = document.createElement('div');
     const name = document.createElement('div'); name.className = 'name'; name.textContent = i.name;
     const meta = document.createElement('div'); meta.className = 'meta';
     const badge = document.createElement('span'); badge.className = i.used ? 'badge ro' : 'badge'; badge.textContent = t(i.used ? 'inUse' : 'unused');
     meta.append(`${Math.max(1, Math.round(i.bytes / 1024))} KB`, badge);
     const actions = document.createElement('div'); actions.className = 'actions';
-    const insert = document.createElement('button'); insert.textContent = t('insert'); insert.onclick = () => insertImage(i.url);
+    const insert = document.createElement('button'); insert.textContent = t('insert');
+    insert.onclick = () => VIDEO_NAME.test(i.name) ? insertLine(videoShortcode(i.url)) : insertImage(i.url);
     const del = document.createElement('button'); del.textContent = t('remove'); del.onclick = () => deleteImages([i]);
     const rename = document.createElement('button'); rename.textContent = t('renameOne');
     rename.onclick = () => renameOne({ post: state.current.path, name: i.name }, slug);
@@ -1451,17 +1607,32 @@ function renderImages() {
   }));
 }
 
-function insertImage(url) {
-  if (state.view === 'source') {
-    const ta = $('source');
-    ta.setRangeText(`![${imageAlt()}](${url})\n`, ta.selectionStart, ta.selectionEnd, 'end');
-    changed();
-  } else {
-    const tr = pm.state.tr;
-    placeImage(tr, pm.state.selection.from, pm.state.schema.nodes.image.create({ imageUrl: url, altText: imageAlt() }));
-    pm.dispatch(tr.scrollIntoView());
-  }
+// Put an image in at pos (the WYSIWYG view) or the cursor (the source view); returns the position after it.
+function insertImage(url, pos = pm.state.selection.from) {
+  if (state.view === 'source') return insertSource(`![${imageAlt()}](${url})\n`, pos);
+  const tr = pm.state.tr;
+  const after = placeImage(tr, Math.min(pos, tr.doc.content.size), pm.state.schema.nodes.image.create({ imageUrl: url, altText: imageAlt() }));
+  pm.dispatch(tr.scrollIntoView());
   renderImages();
+  return after;
+}
+
+// A line of its own, e.g. a shortcode, the same way.
+function insertLine(text, pos = pm.state.selection.from) {
+  if (state.view === 'source') return insertSource(text + '\n', pos);
+  const { schema } = pm.state, tr = pm.state.tr;
+  const after = placeBlock(tr, Math.min(pos, tr.doc.content.size), schema.nodes.paragraph.create(null, schema.text(text)));
+  pm.dispatch(tr.scrollIntoView());
+  renderImages();
+  return after;
+}
+
+function insertSource(text, pos) {
+  const ta = $('source');
+  ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
+  changed();
+  renderImages();
+  return pos;
 }
 
 async function deleteImages(images) {
@@ -1576,8 +1747,7 @@ function renderLibrary() {
   $('library-list').replaceChildren(...shown.map(i => {
     const li = document.createElement('li');
     if (!i.refs.length) li.className = 'unused';
-    const thumb = document.createElement('img'); thumb.alt = ''; thumb.loading = 'lazy';
-    if (i.url) thumb.src = i.url;
+    const thumb = thumbnail(i.url, i.name);
     const info = document.createElement('div');
     const name = document.createElement('div'); name.className = 'name'; name.textContent = i.name;
     const meta = document.createElement('div'); meta.className = 'meta';
@@ -1725,7 +1895,7 @@ function renderFeatured() {
   const post = state.current;
   if (!post?.editable) return;
   const current = post.featured || '';
-  const names = state.images.map(i => i.url);
+  const names = state.images.filter(i => !VIDEO_NAME.test(i.name)).map(i => i.url);
   if (current && !names.includes(current)) names.push(current);       // e.g. an image elsewhere
   const none = new Option(t('featuredNone'), '');
   $('info-featured').replaceChildren(none, ...names.map(u => new Option(u.split('/').pop(), u)));
@@ -1807,6 +1977,51 @@ $('info-file').onchange = async () => {
   if (res) { await setFront('featured', res.url); await loadImages(); }
 };
 
+// -- videos: a YouTube link or a file of your own ------------------------------
+
+// The video ID of a YouTube address (watch?v=, youtu.be/, /shorts/, /embed/, /live/) or of a bare ID.
+function youtubeId(text) {
+  text = text.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  let id = null;
+  try {
+    const u = new URL(text), host = u.hostname.replace(/^(www|m|music)\./, '');
+    if (host === 'youtu.be') id = u.pathname.split('/')[1];
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/]+)/) || [])[1];
+    }
+  } catch {}
+  return id && /^[\w-]+$/.test(id) ? id : null;
+}
+
+let videoPos;   // where the cursor was when the dialog opened (WYSIWYG view)
+function openVideoDialog() {
+  if (!state.current?.editable) return;
+  videoPos = state.view === 'source' ? undefined : pm.state.selection.from;
+  $('video-form').reset();
+  $('video-err').textContent = '';
+  $('video-hint').textContent = t('videoHint', { size: state.info?.settings.video_max_size || 1280 });
+  $('video-dialog').showModal();
+}
+$('video-form').addEventListener('submit', e => {
+  if (e.submitter?.value !== 'ok') return;
+  const id = youtubeId($('video-url').value);
+  if (!id) { e.preventDefault(); $('video-err').textContent = t('videoBadUrl'); return; }
+  insertLine(`{{< youtube ${id} >}}`, videoPos);
+});
+// Enter in the field means Insert (the form's first button is Cancel).
+$('video-url').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('video-form').requestSubmit($('video-form').querySelector('[value=ok]')); }
+});
+$('video-pick').onclick = () => $('video-file').click();
+$('video-file').onchange = () => {
+  const file = $('video-file').files[0];
+  $('video-file').value = '';
+  if (!file) return;
+  $('video-dialog').close();
+  addMedia([file], videoPos);
+};
+
 // -- new post -----------------------------------------------------------------
 
 function slugify(s) {
@@ -1837,17 +2052,17 @@ src.addEventListener('keydown', e => {
   if (e.key === 'Tab' && !src.readOnly) { e.preventDefault(); src.setRangeText('    ', src.selectionStart, src.selectionEnd, 'end'); changed(); }
 });
 src.addEventListener('paste', e => {
-  const files = imageFiles([...e.clipboardData.items].filter(i => i.kind === 'file').map(i => i.getAsFile()));
-  if (files.length && !src.readOnly) { e.preventDefault(); sourceImages(files); }
+  const files = mediaFiles([...e.clipboardData.items].filter(i => i.kind === 'file').map(i => i.getAsFile()));
+  if (files.length && !src.readOnly) { e.preventDefault(); addMedia(files); }
 });
 src.addEventListener('dragover', e => { if (!src.readOnly) { e.preventDefault(); src.classList.add('dragging'); } });
 src.addEventListener('dragleave', () => src.classList.remove('dragging'));
 src.addEventListener('drop', e => {
   src.classList.remove('dragging');
-  const files = imageFiles(e.dataTransfer.files);
+  const files = mediaFiles(e.dataTransfer.files);
   if (!files.length || src.readOnly) return;
   e.preventDefault();
-  sourceImages(files);
+  addMedia(files);
 });
 $('front-text').addEventListener('input', changed);
 document.addEventListener('keydown', e => {

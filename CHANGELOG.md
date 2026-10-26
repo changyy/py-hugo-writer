@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.20261027.1002455
+
+- iPhone photos (HEIC / HEIF) can be dropped or pasted like any image: converted, scaled down
+  and stripped of location, camera and time (pillow-heif). Files are recognised by name too,
+  since Chrome gives HEIC photos no type.
+- Videos: a video button in the WYSIWYG toolbar takes a YouTube link and inserts
+  `{{< youtube ID >}}`, or a video file. Video files can also be dropped or pasted into
+  either view. With ffmpeg they are scaled to `video_max_size` (1280 px), re-encoded as MP4
+  under 25 MB and stripped of their metadata, stored next to the post like images, and
+  inserted as `{{< video src="…" >}}`. A site without a `video` shortcode gets
+  `layouts/shortcodes/video.html`. `--ffmpeg` picks the ffmpeg to use.
+- The WYSIWYG view plays YouTube and video shortcodes under their line.
+- Uploads up to 100 MB (was 50 MB).
+- Videos are served in byte ranges, so Safari plays them in the editor.
+- Fixed: the link button of the WYSIWYG toolbar had no icon (the page's own `.link` style hid it).
+- Fixed: saving from the WYSIWYG view put backslashes into shortcodes:
+  `{{< figure src="a_b.jpg" >}}` was saved as `a\_b.jpg`.
+- Several files dropped at once go in in the order they were dropped, and the status line keeps
+  saying what was removed from them.
+
 ## 1.20261018.1225050
 
 - "Preview the site ↗" under the site name opens the private `hugo server` in a new tab: the home

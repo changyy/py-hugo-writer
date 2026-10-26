@@ -32,7 +32,8 @@ to your content folder. No server to host, no account, no database — just your
 | 4 | Markdown throughout: code fences, tables, lists, links | posts stay plain `.md` files |
 | 5 | Drafts | new posts start as drafts; one checkbox flips `draft` in the front matter |
 | 5a | Title, URL, featured image and tags above the editor | written to the front matter (YAML, TOML or JSON), the rest of it kept; the site's tags are suggested |
-| 6 | Drop or paste images (screenshots too) | scaled to 1024 px (or 512 / 256 / 128), re-encoded as WebP, EXIF / GPS removed (and reported), named after the post, saved next to it |
+| 6 | Drop or paste images (screenshots and iPhone HEIC photos too) | scaled to 1024 px (or 512 / 256 / 128), re-encoded as WebP, EXIF / GPS removed (and reported), named after the post, saved next to it |
+| 6a | Videos: a YouTube link, or drop a video file (up to 100 MB) | `{{< youtube ID >}}`; a file is scaled to 1280 px and re-encoded as MP4 under 25 MB with ffmpeg, location / camera / time removed, played by `{{< video >}}`; both play in the WYSIWYG view |
 | 7 | Move and align images in the WYSIWYG view | drag an image elsewhere; click it for Left / Center / Right |
 | 8 | Image panel per post, and an image library for the whole site | thumbnails, which posts use each image, rename to `{slug}-NN`, delete what nothing uses |
 | 8a | Links that open in a new tab, with rel (nofollow, sponsored, ugc, …) | click a link; written as HTML `<a>` only when needed |
@@ -65,6 +66,8 @@ hugo-writer /path/to/hugo-site
 ```
 
 Hugo itself must be installed and on your `PATH` (or pass `--hugo /path/to/hugo`).
+For video files, so must [ffmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg`,
+`apt install ffmpeg`, …); everything else works without it.
 
 ---
 
@@ -73,7 +76,7 @@ Hugo itself must be installed and on your `PATH` (or pass `--hugo /path/to/hugo`
 ### 1. Start the editor
 
 ```bash
-hugo-writer [SITE] [--port 8765] [--hugo hugo] [--no-preview] [--no-browser]
+hugo-writer [SITE] [--port 8765] [--hugo hugo] [--ffmpeg ffmpeg] [--no-preview] [--no-browser]
 ```
 
 `SITE` defaults to the current directory. hugo-writer starts a private `hugo server`
@@ -87,6 +90,7 @@ menus and lists as they will look, drafts included.
 |--------|---------|
 | `--port` | editor port; the next free one is used if it is taken |
 | `--hugo` | the hugo executable to use |
+| `--ffmpeg` | the ffmpeg executable to use, for videos (ffprobe is looked for next to it) |
 | `--no-preview` | don't start `hugo server` (no Hugo preview view) |
 | `--no-browser` | don't open the browser |
 
@@ -127,7 +131,8 @@ any `key` / `parent.key`.
 
 ### 4. Images
 
-Drop or paste an image into either editing view. It is scaled down to
+Drop or paste an image into either editing view — PNG, JPEG, WebP, GIF, SVG, or HEIC / HEIF
+(iPhone photos, converted like the rest). Anything up to 100 MB is taken. It is scaled down to
 `image_max_width`, re-encoded (WebP by default), stripped of EXIF, named after the
 post, and saved next to it:
 
@@ -224,6 +229,37 @@ image render hook (Hugo 0.148+) so `![](screenshot.webp)` points there:
   useEmbedded = 'fallback'
 ```
 
+#### Videos
+
+The video button in the WYSIWYG toolbar (after the link button) takes a **YouTube link** —
+`youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…` — and inserts Hugo's own shortcode,
+which shows the video in an `<iframe>` on the site:
+
+```
+{{< youtube dQw4w9WgXcQ >}}
+```
+
+Or **a video file of your own**: choose one there, or drop or paste it into either editing
+view like an image (up to 100 MB). With [ffmpeg](https://ffmpeg.org/download.html) it is
+scaled so its longer side is at most `video_max_size` (1280 px), re-encoded as MP4 (H.264 /
+AAC, starts playing before it has all loaded) with the bitrate picked from its length so the
+file stays under 25 MB, and stripped of its location, camera and time (unless
+`strip_metadata = false`). It is named and stored like an image, and listed with them:
+
+```
+content/posts/2026/10/my-slug/my-slug-03.mp4      ← {{< video src="my-slug-03.mp4" >}}
+```
+
+Hugo has no `video` shortcode of its own, so the first video dropped into a site that has
+none (in `layouts/` or a theme) adds `layouts/shortcodes/video.html`: a `<video controls>`
+that also publishes the bundle's file with `publishResources = false`. Commit it with the
+post. A theme's own `video` shortcode is used as it is.
+
+In the WYSIWYG view both shortcodes stay a line of text you can edit, with the video
+playing under it. Converting a long video takes a while; the status line says when it
+is done. A video too long for 25 MB even at a
+low bitrate is refused: trim it first.
+
 ### 5. Settings
 
 Optional, in `.hugo-writer.toml` at the site root:
@@ -236,7 +272,8 @@ image_max_width = 1024
 image_format = "webp"                  # or "jpeg", "png"
 image_quality = 82
 image_name = "{slug}-{n}"              # {slug}, {n} (01, 02, …), {original} (the uploaded file's name)
-strip_metadata = true                  # false keeps EXIF (camera, GPS, …) in uploaded images
+strip_metadata = true                  # false keeps EXIF (camera, GPS, …) in uploaded images and videos
+video_max_size = 1280                  # videos: the longer side at most this many px
 featured_field = "images"              # front matter key for the featured image, e.g. "cover.image"
 featured_default = "first"             # "first": the first dropped image becomes it; "none"
 ga4_property = "a123456789p987654321"  # from a GA4 report's address: links to Pages and screens
@@ -291,7 +328,8 @@ py-hugo-writer/
   src/hugo_writer/
     cli.py                command line, starts everything
     site.py               the Hugo site: list (via hugo), read, write, create, drafts
-    images.py             resize / re-encode / strip EXIF
+    images.py             resize / re-encode / strip EXIF (HEIC too)
+    videos.py             resize / re-encode as MP4 / strip metadata, with ffmpeg
     preview.py            the private `hugo server`
     server.py             local HTTP server and JSON API
     git.py                whether the site is in git, what is not committed
@@ -310,7 +348,8 @@ py-hugo-writer/
 
 - Python 3.11+ (uv installs it for you if needed)
 - [Hugo](https://gohugo.io/installation/) on `PATH`
-- Pillow ≥ 10 (installed automatically)
+- Pillow ≥ 10 and pillow-heif (installed automatically)
+- [ffmpeg](https://ffmpeg.org/download.html) on `PATH`, only for video files
 
 ## License
 

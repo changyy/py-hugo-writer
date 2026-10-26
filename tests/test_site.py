@@ -172,6 +172,24 @@ def test_images_lists_and_deletes_only_image_files(site):
     assert site.images(BUNDLE) == [] and site.read(BUNDLE)   # the post itself is untouched
 
 
+def test_videos_are_listed_with_the_images(site):
+    (site.root / 'content/posts/2024/05/hello-markdown/hello-markdown-01.mp4').write_bytes(b'mp4')
+    assert [i['name'] for i in site.images(BUNDLE)] == ['hello-markdown-01.mp4', 'sample.webp']
+
+
+def test_video_shortcode_is_added_once_and_only_without_one(site):
+    assert site.video_shortcode() == 'layouts/shortcodes/video.html'
+    assert 'Resources.Get' in (site.root / 'layouts/shortcodes/video.html').read_text()
+    assert site.video_shortcode() is None
+
+
+def test_a_theme_video_shortcode_is_kept(site):
+    theme = site.root / 'themes/t/layouts/_shortcodes'
+    theme.mkdir(parents=True)
+    (theme / 'video.html').write_text('theme')
+    assert site.video_shortcode() is None and not (site.root / 'layouts/shortcodes/video.html').exists()
+
+
 def test_links_to_and_replace_links():
     from hugo_writer.site import links_to, replace_links
     text = '![](a.webp) ![](a.webp#right) ![](/other/a.webp) ![](ba.webp) ![](a.webp2)'

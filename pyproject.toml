@@ -27,6 +27,7 @@ classifiers = [
 dependencies = [
     # Resizing and re-encoding images dropped into the editor.
     "Pillow>=10",
+    "pillow-heif>=0.18",
 ]
 
 [project.urls]

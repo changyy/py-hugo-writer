@@ -1,6 +1,7 @@
 """The local web app: one HTML page plus a small JSON API over the Site."""
 import json
 import mimetypes
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -9,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, urlsplit
 
-from . import git, images, pageviews
+from . import git, images, pageviews, videos
 from ._version import __version__
 from .site import Conflict, SiteError, atomic_write, front_matter, get_featured, get_tags, has_raw_html, version
 
@@ -22,9 +23,10 @@ WRITE_HEADER = 'X-Hugo-Writer'
 class App(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, site, preview, port: int):
+    def __init__(self, site, preview, port: int, ffmpeg: str = 'ffmpeg'):
         self.site = site
         self.preview = preview
+        self.ffmpeg = ffmpeg
         super().__init__(('127.0.0.1', port), Handler)
 
     @property
@@ -130,8 +132,7 @@ class Handler(BaseHTTPRequestHandler):
         except SiteError:
             file = None
         if file is not None:
-            ctype = mimetypes.guess_type(file.name)[0] or 'application/octet-stream'
-            return self._send(200, file.read_bytes(), ctype)
+            return self._file(file)
         preview = self.server.preview
         if preview is None:
             return self._error(HTTPStatus.NOT_FOUND, 'no preview server')
@@ -142,6 +143,30 @@ class Handler(BaseHTTPRequestHandler):
             self._send(e.code, e.read(), e.headers.get('Content-Type', 'text/plain'))
         except OSError as e:
             self._error(HTTPStatus.BAD_GATEWAY, f'preview server: {e}')
+
+    def _file(self, file):
+        # Safari plays a video only from a server that answers Range requests (206).
+        ctype = mimetypes.guess_type(file.name)[0] or 'application/octet-stream'
+        data = file.read_bytes()
+        m = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range', '').strip())
+        if not m or not (m[1] or m[2]):
+            return self._send(200, data, ctype)
+        size = len(data)
+        start, end = (int(m[1]), int(m[2] or size - 1)) if m[1] else (max(0, size - int(m[2])), size - 1)
+        if start >= size:
+            self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+            self.send_header('Content-Range', f'bytes */{size}')
+            self.send_header('Content-Length', '0')
+            return self.end_headers()
+        end = min(end, size - 1)
+        self.send_response(HTTPStatus.PARTIAL_CONTENT)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+        self.send_header('Content-Length', str(end - start + 1))
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(data[start:end + 1])
 
     def info(self):
         site, preview = self.server.site, self.server.preview
@@ -280,12 +305,28 @@ class Handler(BaseHTTPRequestHandler):
         self._json({'url': prefix + path.name, 'file': path.relative_to(site.root).as_posix(), 'bytes': len(data),
                     'removed': removed})
 
+    def upload_video(self):
+        # Like an image: next to the post, named by image_name; re-encoded small, then {{< video >}} needs a shortcode.
+        q = self._query()
+        site = self.server.site
+        folder, prefix = site.image_target(q.get('post', ''))
+        name = q.get('name') or 'video.mp4'
+        s = site.settings
+        data, ext, removed = videos.process(self._body(), name, s.video_max_size, strip=s.strip_metadata,
+                                            ffmpeg=self.server.ffmpeg)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = images.image_path(folder, s.image_name, site.image_slug(q.get('post', '')), name, ext)
+        atomic_write(path, data)
+        self._json({'url': prefix + path.name, 'file': path.relative_to(site.root).as_posix(), 'bytes': len(data),
+                    'removed': removed, 'shortcode': site.video_shortcode()})
+
 
 GET_ROUTES = {'/': Handler.index, '/api/info': Handler.info, '/api/posts': Handler.list_posts,
               '/api/post': Handler.get_post, '/api/images': Handler.list_images, '/api/library': Handler.library,
               '/api/tags': Handler.list_tags, '/api/git': Handler.git_status,
               '/api/pageviews/templates': Handler.pageviews_templates}
 POST_ROUTES = {'/api/post': Handler.create_post, '/api/draft': Handler.draft, '/api/image': Handler.upload_image,
+               '/api/video': Handler.upload_video,
                '/api/image/delete': Handler.delete_image, '/api/image/rename': Handler.rename_image,
                '/api/library/delete': Handler.library_delete, '/api/settings': Handler.save_settings,
                '/api/featured': Handler.set_featured, '/api/front': Handler.set_front,

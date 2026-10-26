@@ -120,3 +120,16 @@ def test_image_path_patterns(tmp_path):
     assert image_path(tmp_path, '{original}', 'my-post', 'Cat Photo.PNG', '.webp').name == 'cat-photo.webp'
     (tmp_path / 'cat-photo.webp').write_bytes(b'')
     assert image_path(tmp_path, '{original}', 'my-post', 'Cat Photo.PNG', '.webp').name == 'cat-photo-2.webp'
+
+
+def test_heic_photos_are_converted_resized_and_cleaned():
+    exif = Image.Exif()
+    exif[0x010F] = 'Apple'
+    exif[0x0132] = '2026:10:17 09:30:00'
+    exif.get_ifd(0x8825)[2] = (25.0, 2.0, 0.0)
+    out = io.BytesIO()
+    Image.new('RGB', (3000, 2000), 'red').save(out, 'HEIF', exif=exif)
+    data, ext, removed = process(out.getvalue(), 'IMG_0001.HEIC', 1024, 'webp', 80)
+    img = Image.open(io.BytesIO(data))
+    assert ext == '.webp' and img.format == 'WEBP' and img.size == (1024, 683)
+    assert removed == ['gps', 'camera', 'time'] and not img.getexif()

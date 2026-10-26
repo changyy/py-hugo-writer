@@ -16,6 +16,7 @@ def main(argv=None) -> int:
     ap.add_argument('site', nargs='?', default='.', help='Hugo site directory (default: current directory)')
     ap.add_argument('--port', type=int, default=8765, help='editor port (default: 8765, the next free one if taken)')
     ap.add_argument('--hugo', default='hugo', help='hugo executable (default: hugo on PATH)')
+    ap.add_argument('--ffmpeg', default='ffmpeg', help='ffmpeg executable, for videos (default: ffmpeg on PATH)')
     ap.add_argument('--no-preview', action='store_true', help="don't start the hugo server preview")
     ap.add_argument('--no-browser', action='store_true', help="don't open the browser")
     ap.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
@@ -45,7 +46,7 @@ def main(argv=None) -> int:
 
         for port in range(args.port, args.port + 20):
             try:
-                app = App(site, preview, port)
+                app = App(site, preview, port, args.ffmpeg)
                 break
             except OSError:
                 continue

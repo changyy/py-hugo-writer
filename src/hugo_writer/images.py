@@ -5,8 +5,12 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image, ImageOps, ImageSequence
+from pillow_heif import register_heif_opener
 
-MAX_UPLOAD = 50 * 1024 * 1024
+register_heif_opener()                                          # iPhone photos: HEIC / HEIF
+
+# Largest file the editor takes (a phone video mostly); what is stored is much smaller.
+MAX_UPLOAD = 100 * 1024 * 1024
 
 
 def metadata(img) -> list[str]:

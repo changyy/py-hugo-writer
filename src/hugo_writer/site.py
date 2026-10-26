@@ -21,9 +21,21 @@ from urllib.parse import urlsplit
 CONFIG_FILES = tuple(f'{base}.{ext}' for base in ('hugo', 'config') for ext in ('toml', 'yaml', 'yml', 'json'))
 EDITABLE_SUFFIXES = {'.md', '.markdown'}
 IMAGE_SUFFIXES = {'.webp', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.avif'}
+VIDEO_SUFFIXES = {'.mp4', '.webm', '.mov', '.m4v'}
+# Files listed, served, renamed and deleted with a post's images; videos dropped in sit next to them.
+MEDIA_SUFFIXES = IMAGE_SUFFIXES | VIDEO_SUFFIXES
 SLUG = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 # Raw HTML blocks the WYSIWYG editor would drop or mangle (embeds, tables, scripts, …).
 RAW_HTML = re.compile(r'^[ \t]*<(iframe|object|embed|video|audio|script|style|table|div|form)\b', re.M | re.I)
+# {{< video src="clip.mp4" >}}: Hugo has no video shortcode of its own (it has youtube), so the first
+# video dropped into a site without one adds this. A file of the page bundle is published through
+# .RelPermalink (so publishResources = false still publishes it); any other src is used as is.
+VIDEO_SHORTCODE = """{{- /* Added by hugo-writer. In a post: {{< video src="clip.mp4" >}} */ -}}
+{{- $src := .Get "src" | default (.Get 0) -}}
+{{- with .Page.Resources.Get $src }}{{ $src = .RelPermalink }}{{ end -}}
+<video src="{{ $src }}" controls playsinline preload="metadata"
+  {{- with .Get "poster" }} poster="{{ . }}"{{ end }} style="display:block;max-width:100%;height:auto;margin:1em auto"></video>
+"""
 FRONT_MATTER = re.compile(r'\A(---|\+\+\+)[ \t]*\n(.*?)\n?^\1[ \t]*$', re.S | re.M)
 
 
@@ -52,6 +64,8 @@ class Settings:
     image_name: str = '{slug}-{n}'
     # Remove EXIF / XMP from images (GPS position, camera, time taken, …). False keeps EXIF.
     strip_metadata: bool = True
+    # Videos dropped in: the longer side at most this many px (re-encoded as MP4, under 25 MB).
+    video_max_size: int = 1280
     # Front matter key for the post's featured image: "images" is Hugo's own (its Open Graph and
     # Twitter templates read it), "cover.image" is PaperMod's; a dot means a nested key.
     featured_field: str = 'images'
@@ -87,6 +101,8 @@ class Settings:
                 raise SiteError(f'{key} must be a {types[key].__name__}')
         if 'image_max_width' in values and not 16 <= values['image_max_width'] <= 8192:
             raise SiteError('image_max_width must be between 16 and 8192')
+        if 'video_max_size' in values and not 144 <= values['video_max_size'] <= 3840:
+            raise SiteError('video_max_size must be between 144 and 3840')
         if 'image_quality' in values and not 1 <= values['image_quality'] <= 100:
             raise SiteError('image_quality must be between 1 and 100')
         if 'image_format' in values and values['image_format'].lower() not in ('webp', 'jpeg', 'jpg', 'png'):
@@ -312,6 +328,18 @@ class Site:
         folder = self.root / 'static' / 'images' / post.relative_to(self.content).with_suffix('')
         return folder, '/images/' + folder.relative_to(self.root / 'static' / 'images').as_posix() + '/'
 
+    def video_shortcode(self) -> str | None:
+        """Make sure {{< video >}} exists: the site's or a theme's, else add layouts/shortcodes/video.html.
+
+        Returns the file added (site-relative), or None when there was one already.
+        """
+        for layouts in [self.root / 'layouts', *(self.root / 'themes').glob('*/layouts')]:
+            if any((layouts / d / 'video.html').is_file() for d in ('shortcodes', '_shortcodes')):
+                return None
+        path = self.root / 'layouts' / 'shortcodes' / 'video.html'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(path, VIDEO_SHORTCODE.encode('utf-8'))
+        return path.relative_to(self.root).as_posix()
 
     def images(self, rel: str) -> list[dict]:
         """The images stored for a post (its bundle folder, or static/images/<post path>/)."""
@@ -320,7 +348,7 @@ class Site:
             return []
         found = []
         for f in sorted(folder.iterdir()):
-            if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES:
+            if f.is_file() and f.suffix.lower() in MEDIA_SUFFIXES:
                 st = f.stat()
                 found.append({'name': f.name, 'url': prefix + f.name, 'bytes': st.st_size, 'modified': st.st_mtime})
         return found
@@ -330,7 +358,7 @@ class Site:
         if not name or name != Path(name).name or name.startswith('.'):
             raise SiteError(f'not an image name: {name}')
         path = folder / name
-        if path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file():
+        if path.suffix.lower() not in MEDIA_SUFFIXES or not path.is_file():
             raise SiteError(f'no such image: {name}')
         path.unlink()
 
@@ -356,7 +384,7 @@ class Site:
                 texts[p['path']] = ''
         static = self.root / 'static' / 'images'
         files = [f for base in (self.content, static) if base.is_dir() for f in sorted(base.rglob('*'))
-                 if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES]
+                 if f.is_file() and f.suffix.lower() in MEDIA_SUFFIXES]
         if only_post:
             only_folder, _ = self.image_target(only_post)
         if only_folder is not None:
@@ -389,7 +417,7 @@ class Site:
         that a page links to (with publishResources = false), and only after a rebuild, so the
         editor reads them from disk: unused and just-dropped images show too.
         """
-        if Path(url_path).suffix.lower() not in IMAGE_SUFFIXES:
+        if Path(url_path).suffix.lower() not in MEDIA_SUFFIXES:
             return None
         rel = url_path.lstrip('/')
         if rel.startswith('images/'):
@@ -408,7 +436,7 @@ class Site:
         """Delete an image by its site-relative path (from library())."""
         path = (self.root / rel).resolve()
         inside = path.is_relative_to(self.content) or path.is_relative_to(self.root / 'static' / 'images')
-        if not inside or path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file():
+        if not inside or path.suffix.lower() not in MEDIA_SUFFIXES or not path.is_file():
             raise SiteError(f'not an image of this site: {rel}')
         path.unlink()
 
@@ -430,7 +458,7 @@ class Site:
         old = (self.root / file).resolve()
         static = self.root / 'static' / 'images'
         inside = old.is_relative_to(self.content) or old.is_relative_to(static)
-        if not inside or old.suffix.lower() not in IMAGE_SUFFIXES or not old.is_file():
+        if not inside or old.suffix.lower() not in MEDIA_SUFFIXES or not old.is_file():
             raise SiteError(f'no such image: {file}')
         before = next((i for i in self.library(only_folder=old.parent) if i['name'] == old.name), None)
         if before is None:

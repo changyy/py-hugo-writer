@@ -1,5 +1,6 @@
 import http.client
 import json
+import subprocess
 import threading
 import time
 
@@ -8,8 +9,9 @@ import pytest
 from hugo_writer.preview import HugoPreview
 from hugo_writer.server import App
 
-from .conftest import BUNDLE, needs_hugo
+from .conftest import BUNDLE, HUGO, needs_hugo
 from .test_images import png
+from .test_videos import needs_ffmpeg, phone_video
 
 WRITE = {'X-Hugo-Writer': '1', 'Content-Type': 'application/json'}
 
@@ -272,3 +274,39 @@ def test_popular_posts_switch_and_where_templates_put_them(app):
     assert data.stat().st_mtime_ns > before          # rewritten as it was, so hugo server rebuilds
     (root / 'layouts' / 'partials' / 'pageviews-top.html').unlink()
     assert json.loads(request(app, 'GET', '/api/pageviews/templates')[2])['partial'] is None
+
+
+@needs_hugo
+@needs_ffmpeg
+def test_video_upload_is_served_in_ranges_and_builds(app, tmp_path):
+    status, _, data = request(app, 'POST', f'/api/video?post={BUNDLE}&name=IMG_0001.MOV', phone_video(tmp_path),
+                              {'X-Hugo-Writer': '1'})
+    res = json.loads(data)
+    assert status == 200 and res['url'] == 'hello-markdown-01.mp4' and res['removed'] == ['gps', 'camera', 'time']
+    assert res['shortcode'] == 'layouts/shortcodes/video.html'
+    stored = (app.site.root / res['file']).read_bytes()
+    # Safari plays a video only from a server that answers Range requests.
+    port = app.server_address[1]
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=30)
+    conn.request('GET', '/2024/05/hello-markdown/hello-markdown-01.mp4', headers={'Host': f'127.0.0.1:{port}', 'Range': 'bytes=0-99'})
+    r = conn.getresponse()
+    assert r.status == 206 and r.read() == stored[:100] and r.getheader('Content-Range') == f'bytes 0-99/{len(stored)}'
+    conn.close()
+    # The post plays it through the shortcode just added, and the site still builds.
+    app.site.write(BUNDLE, app.site.read(BUNDLE) + '\n{{< video src="hello-markdown-01.mp4" >}}\n')
+    out = tmp_path / 'public'
+    subprocess.run([HUGO, '-s', str(app.site.root), '-d', str(out), '--quiet'], check=True)
+    html = (out / '2024/05/hello-markdown.html').read_text()
+    assert '<video src="/2024/05/hello-markdown/hello-markdown-01.mp4"' in html
+    assert (out / '2024/05/hello-markdown/hello-markdown-01.mp4').is_file()
+
+
+def test_video_upload_without_ffmpeg_is_a_client_error(site, tmp_path):
+    app = App(site, None, 0, ffmpeg='no-such-ffmpeg-here')
+    threading.Thread(target=app.serve_forever, daemon=True).start()
+    try:
+        status, _, data = request(app, 'POST', f'/api/video?post={BUNDLE}&name=a.mov', b'x', {'X-Hugo-Writer': '1'})
+        assert status == 400 and 'ffmpeg' in json.loads(data)['error']
+    finally:
+        app.shutdown()
+        app.server_close()
