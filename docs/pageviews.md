@@ -105,7 +105,9 @@ Wording is Chinese for a `zh*` site language, English otherwise; edit the two `d
 partial to change it. "N 小時 / 天 / 個月 / 年前" is worked out at build time and again in the browser,
 so it stays right between builds. Style it with `.pageviews`.
 
-Hugo 0.156+ notes `site.Data` as deprecated; on those versions it can be `hugo.Data`.
+The partial reads `hugo.Data` on Hugo 0.156+ (newer versions removed `site.Data`) and `site.Data`
+on older ones. A copy made before hugo-writer 1.20261207 only knows `site.Data`: copy it again,
+or the build fails on a recent Hugo.
 
 ### Popular posts
 

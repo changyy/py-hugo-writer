@@ -85,6 +85,9 @@ interfere with a `hugo server` you already run), then opens the editor at
 `http://127.0.0.1:8765/`. Both listen on 127.0.0.1 only. Ctrl+C stops both.
 **Preview the site ↗** under the site name opens that `hugo server` in a new tab: the home page,
 menus and lists as they will look, drafts included.
+The preview never counts as a visit: Hugo's Google Analytics template stays silent in it, and a
+Content-Security-Policy lets no tracker's hits (a gtag snippet pasted into a layout included)
+leave your machine.
 
 | Option | Meaning |
 |--------|---------|
@@ -102,6 +105,8 @@ menus and lists as they will look, drafts included.
 - **Source** shows the whole file, front matter included.
 - **Hugo preview** shows the page exactly as your theme renders it. Tick
   *Side-by-side preview* to keep it next to the WYSIWYG or source view.
+- **☰** at the left of the toolbar (or ⌘\ / Ctrl+\) folds the post list away for a wider
+  page, and brings it back.
 - Untick **Draft** when the post is ready; your next `hugo` build publishes it.
 - Editing the same post elsewhere too (another editor, an AI tool, `git pull`)? Saves never
   overwrite a file that changed on disk since it was opened: autosave pauses and asks whether to

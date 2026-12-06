@@ -3,11 +3,13 @@ import json
 import subprocess
 import threading
 import time
+import urllib.request
 
 import pytest
 
 from hugo_writer.preview import HugoPreview
 from hugo_writer.server import App
+from hugo_writer.site import Site
 
 from .conftest import BUNDLE, HUGO, needs_hugo
 from .test_images import png
@@ -107,6 +109,32 @@ def test_preview_renders_posts_and_the_editor_proxies_their_images(site):
         app.shutdown()
         app.server_close()
         preview.stop()
+
+
+@needs_hugo
+@pytest.mark.parametrize('layout', ['hugo.toml', 'config/_default'])
+def test_preview_sends_no_analytics(site_dir, layout):
+    # A site with Google Analytics: the embedded template stays silent, and a CSP keeps any
+    # other tracker's hits on this machine. Sites configured through config/ work the same.
+    config = site_dir / 'hugo.toml'
+    config.write_text(config.read_text() + '\n[services.googleAnalytics]\n  id = "G-PLACEHOLDER"\n')
+    if layout != 'hugo.toml':
+        (site_dir / layout).mkdir(parents=True)
+        config.rename(site_dir / layout / 'hugo.toml')
+    base = site_dir / 'layouts/_default/baseof.html'
+    base.write_text(base.read_text().replace('</head>', '{{ template "_internal/google_analytics.html" . }}</head>'))
+    preview = HugoPreview(Site(site_dir, HUGO)).start()
+    try:
+        with urllib.request.urlopen(preview.base + '/2024/05/hello-markdown.html', timeout=30) as res:
+            html, csp = res.read(), res.headers.get('Content-Security-Policy', '')
+        assert b'Hello, Markdown' in html
+        assert b'googletagmanager' not in html
+        assert "connect-src 'self' http://127.0.0.1:*" in csp
+        overlay = preview.overlay
+        assert overlay.is_file()
+    finally:
+        preview.stop()
+    assert not overlay.exists()
 
 
 def test_posts_with_html_blocks_are_flagged(app):

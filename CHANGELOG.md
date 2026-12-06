@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.20261207.1004619
+
+- The preview sends nothing to Google Analytics or any other tracker. Its `hugo server` runs with
+  `privacy.googleAnalytics.disable`, so Hugo's embedded GA template renders nothing, and sends a
+  Content-Security-Policy whose `connect-src` only reaches 127.0.0.1: a gtag snippet pasted into
+  a layout still loads, but its hits never leave the machine. Scripts, images and embeds load as
+  before. The policy comes from a config file layered on the site's own (`--config`, removed when
+  the preview stops); `server.headers` the site sets for its own `hugo server` don't apply in it.
+- The post list folds away for a wider page: ☰ at the left of the toolbar, or ⌘\ / Ctrl+\.
+  It stays folded the next time.
+- `pageviews.html` and `pageviews-top.html` read `hugo.Data` on Hugo 0.156+ and `site.Data`
+  before it: recent Hugo (0.171) removed `site.Data`, and a site with the old partials failed to
+  build. Copied them into your site before? Copy them again.
+
 ## 1.20261027.1002828
 
 - iPhone photos (HEIC / HEIF) can be dropped or pasted like any image: converted, scaled down

@@ -107,6 +107,10 @@ main.library-mode #library { display: flex; }
 .badge.ro { background: var(--code); color: var(--muted); }
 
 main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The post list folds away for a wider page: ⌘\ / Ctrl+\, or the button at the left of the toolbar. */
+body.side-collapsed { grid-template-columns: 1fr; }
+body.side-collapsed > #sidebar { display: none; }
+.side-toggle { padding: 3px 8px; line-height: 1; color: var(--muted); }
 .toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--panel); min-height: 49px; flex-wrap: wrap; }
 .toolbar .title { flex: 1; min-width: 120px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolbar label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -211,7 +215,7 @@ dialog p { margin: 0 0 16px; line-height: 1.5; }
 </style>
 </head>
 <body>
-<aside>
+<aside id="sidebar">
   <div class="side-head">
     <div class="row"><span class="site-name" id="site-name">…</span><button class="primary" id="new-btn" data-i18n="newPost"></button></div>
     <div class="git" id="git" hidden><span id="git-state"></span><span id="git-commit"></span></div>
@@ -245,6 +249,7 @@ dialog p { margin: 0 0 16px; line-height: 1.5; }
 
 <main>
   <div class="toolbar">
+    <button class="side-toggle" aria-pressed="false">☰</button>
     <span class="title" id="title" data-i18n="noPost"></span>
     <label hidden id="draft-wrap"><input type="checkbox" id="draft"> <span data-i18n="draft"></span></label>
     <span id="saved" hidden></span>
@@ -294,6 +299,7 @@ dialog p { margin: 0 0 16px; line-height: 1.5; }
   </div>
   <section id="library">
     <div class="toolbar">
+      <button class="side-toggle" aria-pressed="false">☰</button>
       <span class="title" data-i18n="library"></span>
       <input type="search" id="library-search" data-i18n-placeholder="librarySearch">
       <select id="library-filter">
@@ -479,6 +485,7 @@ const I18N = {
     newPost: 'New post', search: 'Search titles', filterAll: 'All posts', filterDrafts: 'Drafts',
     filterPublished: 'Published', filterEditable: 'Markdown only', noPost: 'No post open', draft: 'Draft',
     viewWysiwyg: 'WYSIWYG', viewSource: 'Source', viewPreview: 'Hugo preview', split: 'Side-by-side preview',
+    sideHide: 'Hide the post list (⌘\\ / Ctrl+\\)', sideShow: 'Show the post list (⌘\\ / Ctrl+\\)',
     library: 'Image library', librarySearch: 'Search images or posts', libraryAll: 'All images', libraryUnused: 'Unused',
     libraryUsed: 'In use', libraryNames: 'Not named after their post', libraryBack: 'Back to posts',
     libraryHint: 'Every image of the site, and the posts that link to it. Click a post to edit it.',
@@ -562,6 +569,7 @@ const I18N = {
     newPost: '新增文章', search: '搜尋標題', filterAll: '全部文章', filterDrafts: '草稿',
     filterPublished: '已發布', filterEditable: '只看 Markdown', noPost: '尚未開啟文章', draft: '草稿',
     viewWysiwyg: '所見即所得', viewSource: '原始檔', viewPreview: 'Hugo 預覽', split: '並排預覽',
+    sideHide: '收起文章列表（⌘\\ / Ctrl+\\）', sideShow: '展開文章列表（⌘\\ / Ctrl+\\）',
     library: '圖片庫', librarySearch: '搜尋圖片或文章', libraryAll: '全部圖片', libraryUnused: '未使用',
     libraryUsed: '使用中', libraryNames: '檔名未依文章命名', libraryBack: '回到文章',
     libraryHint: '整個網站的圖片，以及引用它的文章。點文章即可開啟修改。',
@@ -2067,7 +2075,18 @@ src.addEventListener('drop', e => {
 $('front-text').addEventListener('input', changed);
 document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); setSideCollapsed(!document.body.classList.contains('side-collapsed')); }
 });
+function setSideCollapsed(collapsed) {
+  document.body.classList.toggle('side-collapsed', collapsed);
+  store('side', collapsed ? 'collapsed' : 'open');
+  document.querySelectorAll('.side-toggle').forEach(b => {
+    b.setAttribute('aria-pressed', collapsed);
+    b.title = b.ariaLabel = t(collapsed ? 'sideShow' : 'sideHide');
+  });
+}
+setSideCollapsed(load('side') === 'collapsed');
+document.querySelectorAll('.side-toggle').forEach(b => { b.onclick = () => setSideCollapsed(!document.body.classList.contains('side-collapsed')); });
 window.addEventListener('beforeunload', e => { if (state.dirty) { save(); e.preventDefault(); } });
 $('draft').onchange = e => setDraft(e.target.checked);
 $('search').oninput = renderList;
